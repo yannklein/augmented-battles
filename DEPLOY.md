@@ -7,7 +7,7 @@ It needs PostgreSQL and Redis (Redis carries the ActionCable game updates).
 
 In the Coolify project, add two resources:
 
-- **PostgreSQL** (16 is fine). Copy its *internal* connection URL.
+- **PostgreSQL** (Coolify's default, 18, is tested and works). Copy its *internal* connection URL.
 - **Redis**. Copy its *internal* connection URL.
 
 ## 2. Create the app
