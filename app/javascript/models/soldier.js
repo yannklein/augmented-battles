@@ -187,22 +187,27 @@ export default class Soldier {
       // Angle increment on each render
       const dTheta = 2 * Math.PI / 300;
 
+      // Orbital paths: each maps an angle to a point on the unit sphere
+      const orbits = [
+        a => ({x: Math.cos(a*1.05), y: Math.sin(a*1.05), z: Math.cos(a*1.05)}),
+        a => ({x: Math.cos(a*0.8), y: Math.sin(a*0.8), z: Math.sin(a*0.8)}),
+        a => ({x: Math.cos(a*1.25), y: Math.cos(a*1.25), z: Math.sin(a*1.25)}),
+        a => ({x: Math.sin(a*0.6), y: Math.cos(a*0.6), z: 0})
+      ]
+      // With more balls than orbits, orbits are shared and balls on the
+      // same orbit are spread evenly along it
+      const laps = Math.ceil(ballAmount / orbits.length)
+      const radius = 0.7
+
       this.onRenderFcts.push(() => {
-        //Increment theta, and update sphere coords based off new value        
+        //Increment theta, and update sphere coords based off new value
         theta += dTheta;
-        // Store trig functions for sphere orbits 
-        // MUST BE INSIDE RENDERING FUNCTION OR THETA VALUES ONLY GET SET ONCE
-        const radius = 0.7
-        const trigs = [
-            {x: Math.cos(theta*1.05), y: Math.sin(theta*1.05), z: Math.cos(theta*1.05)},
-            {x: Math.cos(theta*0.8), y: Math.sin(theta*0.8), z: Math.sin(theta*0.8)},
-            {x: Math.cos(theta*1.25), y: Math.cos(theta*1.25), z: Math.sin(theta*1.25)},
-            {x: Math.sin(theta*0.6), y: Math.cos(theta*0.6), z: Math.sin(theta*0)}
-        ];
         group.children.forEach((ball, i) => {
-          ball.position.x = radius * trigs[i]['x'];
-          ball.position.y = radius * trigs[i]['y'];
-          ball.position.z = radius * trigs[i]['z'] + 1;
+          const lap = Math.floor(i / orbits.length)
+          const pos = orbits[i % orbits.length](theta + lap * 2 * Math.PI / laps)
+          ball.position.x = radius * pos.x;
+          ball.position.y = radius * pos.y;
+          ball.position.z = radius * pos.z + 1;
 
           ball.rotation.x -= 0.05
           ball.rotation.y += 0.05
