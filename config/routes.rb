@@ -1,4 +1,7 @@
 Rails.application.routes.draw do
+  # Health check for Coolify / Docker (no DB, no auth)
+  get "up" => proc { [200, { "Content-Type" => "text/plain" }, ["OK"]] }
+
   get 'games/index'
   devise_for :users
   root to: "pages#home"

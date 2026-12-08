@@ -81,6 +81,4 @@ test:
 #
 production:
   <<: *default
-  database: augmented_battles_production
-  username: augmented_battles
-  password: <%= ENV["AUGMENTED_BATTLES_DATABASE_PASSWORD"] %>
+  url: <%= ENV["DATABASE_URL"] %>

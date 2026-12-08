@@ -13,7 +13,8 @@ gem "json", "~> 2.9"
 gem "sprockets-rails"
 
 # Use postgresql as the database for Active Record
-gem "pg", "~> 1.1"
+# pg 1.6+ ships prebuilt Linux binaries needing glibc 2.33; the Docker image (bullseye) has 2.31
+gem "pg", "~> 1.5.9"
 
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", "~> 5.0"
