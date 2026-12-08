@@ -1,6 +1,11 @@
 import * as THREE from "three"
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader"
 import porcelainImg from "/public/matcap-porcelain-white.jpg"
+import copperImg from "/public/matcap-copper.png"
+import blackLightImg from "/public/matcap-black-light.png"
+import sunsetImg from "/public/matcap-sunset.png"
+import goldenrodImg from "/public/matcap-goldenrod.png"
+import skyImg from "/public/matcap-sky.png"
 
 export default class Soldier {
   constructor(id, soldierData, color, marker, onRenderFcts) {
@@ -11,7 +16,14 @@ export default class Soldier {
     this.marker = marker
     this.onRenderFcts = onRenderFcts
     this.imageAssetUrl = "/characters/3dAssets/"
-    this.porcelainImg = porcelainImg
+    this.matcap = {
+      porcelain: porcelainImg,
+      blackLight: blackLightImg,
+      copper: copperImg,
+      sunset: sunsetImg,
+      goldenrod: goldenrodImg,
+      sky: skyImg,
+    }
     this.createSoldier()
 
     // invisible if no more mana
@@ -132,11 +144,12 @@ export default class Soldier {
 
   createBase() {
     const geometry = new THREE.CircleGeometry(1, 32)
-    const material = new THREE.MeshBasicMaterial({
-      color: this.color,
-      // transparent: true,
-      // opacity: 0.8,
-    })
+    // const material = new THREE.MeshBasicMaterial({
+    //   color: this.color,
+    //   // transparent: true,
+    //   // opacity: 0.8,
+    // })
+    const material = this.getGradientMaterial(this.color)
 
     const plane = new THREE.Mesh(geometry, material)
     // plane.position.z = 0.05
@@ -145,47 +158,58 @@ export default class Soldier {
     return plane
   }
 
-  createManaBalls() {
-    const group = new THREE.Group()
-    group.name = 'mana-balls'
-    const ballAmount = this.soldierData.mana
-
-    for (let i=0; i < ballAmount; i++) {
-      const geometry = new THREE.TetrahedronGeometry(0.2, 0)
-      const material = new THREE.MeshLambertMaterial({color: 0xC56CEF})
-
-      const ball = new THREE.Mesh(geometry, material)
-      ball.marker = this.marker
-      ball.soldier = this
-
-      
-      group.add(ball)
-    }
-
-    // Trigonometry Constants for Orbital Paths 
-    let theta = 0; // Current angle
-    // Angle increment on each render
-    const dTheta = 2 * Math.PI / 300;
-
-    this.onRenderFcts.push(() => {
-      //Increment theta, and update sphere coords based off new value        
-      theta += dTheta;
-      // Store trig functions for sphere orbits 
-      // MUST BE INSIDE RENDERING FUNCTION OR THETA VALUES ONLY GET SET ONCE
-      const radius = 0.7
-      const trigs = [
-          {x: Math.cos(theta*1.05), y: Math.sin(theta*1.05), z: Math.cos(theta*1.05)},
-          {x: Math.cos(theta*0.8), y: Math.sin(theta*0.8), z: Math.sin(theta*0.8)},
-          {x: Math.cos(theta*1.25), y: Math.cos(theta*1.25), z: Math.sin(theta*1.25)},
-          {x: Math.sin(theta*0.6), y: Math.cos(theta*0.6), z: Math.sin(theta*0)}
-      ];
-      group.children.forEach((ball, i) => {
-        ball.position.x = radius * trigs[i]['x'];
-        ball.position.y = radius * trigs[i]['y'];
-        ball.position.z = radius * trigs[i]['z'] + 1;
+  createManaBalls(callback) {
+    const manager = new THREE.LoadingManager()
+    const textureLoader = new THREE.TextureLoader(manager)
+    textureLoader.load(this.matcap.sky, (matcapTexture) => {
+      const group = new THREE.Group()
+      const material = new THREE.MeshMatcapMaterial({
+        matcap: matcapTexture,
+        // transparent: true,
+        // opacity: 0.8
       })
+      group.name = 'mana-balls'
+      const ballAmount = this.soldierData.mana
+
+      for (let i=0; i < ballAmount; i++) {
+        const geometry = new THREE.TetrahedronGeometry(0.2, 0)
+        // const material = new THREE.MeshNormalMaterial({transparent: true, opacity: 0.5})
+
+        const ball = new THREE.Mesh(geometry, material)
+        ball.marker = this.marker
+        ball.soldier = this
+
+        group.add(ball)
+      }
+
+      // Trigonometry Constants for Orbital Paths 
+      let theta = 0; // Current angle
+      // Angle increment on each render
+      const dTheta = 2 * Math.PI / 300;
+
+      this.onRenderFcts.push(() => {
+        //Increment theta, and update sphere coords based off new value        
+        theta += dTheta;
+        // Store trig functions for sphere orbits 
+        // MUST BE INSIDE RENDERING FUNCTION OR THETA VALUES ONLY GET SET ONCE
+        const radius = 0.7
+        const trigs = [
+            {x: Math.cos(theta*1.05), y: Math.sin(theta*1.05), z: Math.cos(theta*1.05)},
+            {x: Math.cos(theta*0.8), y: Math.sin(theta*0.8), z: Math.sin(theta*0.8)},
+            {x: Math.cos(theta*1.25), y: Math.cos(theta*1.25), z: Math.sin(theta*1.25)},
+            {x: Math.sin(theta*0.6), y: Math.cos(theta*0.6), z: Math.sin(theta*0)}
+        ];
+        group.children.forEach((ball, i) => {
+          ball.position.x = radius * trigs[i]['x'];
+          ball.position.y = radius * trigs[i]['y'];
+          ball.position.z = radius * trigs[i]['z'] + 1;
+
+          ball.rotation.x -= 0.05
+          ball.rotation.y += 0.05
+        })
+      })
+      callback(group)
     })
-    return group
   }
 
   createMoveRange() {
@@ -208,10 +232,10 @@ export default class Soldier {
   createAsset(callback) {
     const manager = new THREE.LoadingManager()
     const textureLoader = new THREE.TextureLoader(manager)
-    textureLoader.load(this.porcelainImg, (porcelain) => {
+    textureLoader.load(this.matcap.copper, (matcapTexture) => {
       const material = new THREE.MeshMatcapMaterial({
-        side: THREE.DoubleSide,
-        matcap: porcelain,
+        // side: THREE.DoubleSide,
+        matcap: matcapTexture,
       })
       const loader = new STLLoader()
       loader.load(
@@ -258,8 +282,10 @@ export default class Soldier {
     // remove current mana balls
     this.soldierGroup.remove(this.manaBalls)
     // recreate with the right mana balls amount
-    this.manaBalls = this.createManaBalls()
-    this.soldierGroup.add(this.manaBalls)
+    this.createManaBalls((manaBallsGrp) => {
+      this.manaBalls = manaBallsGrp
+      this.soldierGroup.add(manaBallsGrp)
+    })
   }
 
   updateMana(value){
@@ -290,8 +316,10 @@ export default class Soldier {
     this.base = this.createBase()
     this.soldierGroup.add(this.base)
 
-    this.manaBalls = this.createManaBalls()
-    this.soldierGroup.add(this.manaBalls)
+    this.createManaBalls((manaBallsGrp) => {
+      this.manaBalls = manaBallsGrp
+      this.soldierGroup.add(manaBallsGrp)
+    })
 
     this.createAsset((asset) => {
       this.soldierGroup.add(asset)
@@ -349,5 +377,44 @@ export default class Soldier {
       value = value * multiple
     }
     return value
+  }
+
+  getGradientMaterial(color) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        color1: {
+          value: new THREE.Color(color)
+        },
+        color2: {
+          value: new THREE.Color("black")
+        }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+    
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 color1;
+        uniform vec3 color2;
+      
+        varying vec2 vUv;
+
+        float customSin(float x){
+          x = fract( 0.75 + x*0.159155 )*2.0 - 1.0; 
+          return x*x * (6.0 - 4.0*x) - 1.0;
+       }
+        
+        void main() {
+          
+          // gl_FragColor = vec4(mix(color1, color2, vUv.y), 1.0);
+          gl_FragColor = vec4(color1, 0.01 + pow(vUv.y, 2.0));
+        }
+      `,
+      // wireframe: true
+    });
   }
 }

@@ -43,7 +43,7 @@ class GamesController < ApplicationController
 
   def live
     @armies = {}
-    player_color = ['d82b2b', '2b962b']
+    player_color = ['FF4242', '731DD8']
     @game.armies.each_with_index do |army, index|
       @armies[army.user.id] = {}
       @armies[army.user.id]['turn'] = army.user.id == @game.turn.id
